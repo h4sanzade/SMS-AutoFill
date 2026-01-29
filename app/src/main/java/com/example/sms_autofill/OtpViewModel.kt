@@ -8,13 +8,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 data class OtpState(
-    val currentOtp: String = "",
+    val receivedOtp: String = "",
     val enteredOtp: String = "",
     val isVerifying: Boolean = false,
-    val isVerified: Boolean = false
+    val isVerified: Boolean = false,
+    val verificationError: String? = null
 )
 
 class OtpViewModel : ViewModel() {
@@ -25,20 +25,16 @@ class OtpViewModel : ViewModel() {
     private val _autoFilledOtp = MutableStateFlow<String?>(null)
     val autoFilledOtp: StateFlow<String?> = _autoFilledOtp.asStateFlow()
 
-    fun generateNewOtp() {
-        val otp = buildString {
-            repeat(6) {
-                append(Random.nextInt(0, 10))
-            }
-        }
-
+    fun resetOtp() {
         _otpState.update {
             it.copy(
-                currentOtp = otp,
+                receivedOtp = "",
                 enteredOtp = "",
-                isVerified = false
+                isVerified = false,
+                verificationError = null
             )
         }
+        _autoFilledOtp.value = null
     }
 
     fun extractOtpFromSms(smsMessage: String) {
@@ -48,12 +44,22 @@ class OtpViewModel : ViewModel() {
         matchResult?.let { match ->
             val extractedOtp = match.value
             _autoFilledOtp.value = extractedOtp
-            _otpState.update { it.copy(enteredOtp = extractedOtp) }
+            _otpState.update {
+                it.copy(
+                    receivedOtp = extractedOtp,
+                    enteredOtp = extractedOtp
+                )
+            }
         }
     }
 
     fun updateEnteredOtp(otp: String) {
-        _otpState.update { it.copy(enteredOtp = otp) }
+        _otpState.update {
+            it.copy(
+                enteredOtp = otp,
+                verificationError = null
+            )
+        }
     }
 
     fun verifyOtp() {
@@ -63,17 +69,27 @@ class OtpViewModel : ViewModel() {
             return
         }
 
+        if (currentState.receivedOtp.isEmpty()) {
+            _otpState.update {
+                it.copy(
+                    verificationError = "No SMS received yet. Please wait for the SMS."
+                )
+            }
+            return
+        }
+
         _otpState.update { it.copy(isVerifying = true) }
 
         viewModelScope.launch {
             delay(1500)
 
-            val isValid = currentState.enteredOtp == currentState.currentOtp
+            val isValid = currentState.enteredOtp == currentState.receivedOtp
 
             _otpState.update {
                 it.copy(
                     isVerifying = false,
-                    isVerified = isValid
+                    isVerified = isValid,
+                    verificationError = if (!isValid) "Invalid OTP. Please try again." else null
                 )
             }
         }

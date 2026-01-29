@@ -52,7 +52,7 @@
             app:layout_constraintTop_toBottomOf="@id/tv_title" />
 
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/card_demo_otp"
+            android:id="@+id/card_sms_status"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
@@ -64,15 +64,14 @@
             app:layout_constraintTop_toBottomOf="@id/tv_subtitle">
 
             <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/tv_demo_otp"
+                android:id="@+id/tv_sms_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:padding="16dp"
-                android:text="Demo OTP: 123456"
+                android:text="Waiting for SMS..."
                 android:textAlignment="center"
                 android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
                 android:textColor="?attr/colorOnSecondaryContainer"
-                android:textStyle="bold"
                 android:visibility="visible" />
 
         </com.google.android.material.card.MaterialCardView>
@@ -86,7 +85,7 @@
             android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/card_demo_otp">
+            app:layout_constraintTop_toBottomOf="@id/card_sms_status">
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/til_otp_1"
@@ -191,7 +190,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="OTP təsdiqləndi"
+            android:text="OTP verified successfully"
             android:textAlignment="center"
             android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
             android:textColor="@color/md_theme_primary"

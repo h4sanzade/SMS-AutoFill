@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.Log
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -25,6 +26,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.sms_autofill.databinding.FragmentOtpBinding
 import com.google.android.gms.auth.api.phone.SmsRetriever
 import kotlinx.coroutines.launch
+import kotlin.math.log
 
 class OtpFragment : Fragment() {
 
@@ -44,6 +46,7 @@ class OtpFragment : Fragment() {
                 val smsMessage = result.data?.getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE)
                 smsMessage?.let { viewModel.extractOtpFromSms(it) }
             }
+
             Activity.RESULT_CANCELED -> {
             }
         }
@@ -65,7 +68,6 @@ class OtpFragment : Fragment() {
         setupClickListeners()
         observeViewModel()
         startSmsUserConsent()
-        viewModel.generateNewOtp()
     }
 
     private fun initializeOtpBoxes() {
@@ -84,7 +86,13 @@ class OtpFragment : Fragment() {
     private fun setupOtpBoxesListeners() {
         otpBoxes.forEachIndexed { index, editText ->
             editText.addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun beforeTextChanged(
+                    s: CharSequence?,
+                    start: Int,
+                    count: Int,
+                    after: Int
+                ) {
+                }
 
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                     if (s?.length == 1 && index < otpBoxes.size - 1) {
@@ -124,7 +132,7 @@ class OtpFragment : Fragment() {
 
         binding.btnResend.setOnClickListener {
             clearOtpBoxes()
-            viewModel.generateNewOtp()
+            viewModel.resetOtp()
             startSmsUserConsent()
         }
     }
@@ -149,23 +157,43 @@ class OtpFragment : Fragment() {
 
     private fun updateUI(state: OtpState) {
         binding.apply {
-            tvDemoOtp.text = "Demo OTP: ${state.currentOtp}"
-            tvDemoOtp.visibility = if (state.currentOtp.isNotEmpty()) View.VISIBLE else View.GONE
+            if (state.receivedOtp.isNotEmpty()) {
+                tvSmsStatus.text = "SMS received with OTP: ${state.receivedOtp}"
+                tvSmsStatus.visibility = View.VISIBLE
+            } else {
+                tvSmsStatus.text = "Waiting for SMS..."
+                tvSmsStatus.visibility = View.VISIBLE
+            }
 
             btnVerify.isEnabled = state.enteredOtp.length == 6
 
             if (state.isVerifying) {
-                btnVerify.text = "Yoxlanılır..."
+                btnVerify.text = "Verifying..."
                 btnVerify.isEnabled = false
             } else {
-                btnVerify.text = "OTP-ni təsdiq et"
+                btnVerify.text = "Verify OTP"
             }
 
-            if (state.isVerified) {
-                tvVerificationStatus.text = "OTP təsdiqləndi"
-                tvVerificationStatus.visibility = View.VISIBLE
-            } else {
-                tvVerificationStatus.visibility = View.GONE
+            when {
+                state.isVerified -> {
+                    tvVerificationStatus.text = " OTP verified successfully!"
+                    tvVerificationStatus.setTextColor(
+                        ContextCompat.getColor(requireContext(), R.color.md_theme_primary)
+                    )
+                    tvVerificationStatus.visibility = View.VISIBLE
+                }
+
+                state.verificationError != null -> {
+                    tvVerificationStatus.text = " ${state.verificationError}"
+                    tvVerificationStatus.setTextColor(
+                        ContextCompat.getColor(requireContext(), R.color.md_theme_error)
+                    )
+                    tvVerificationStatus.visibility = View.VISIBLE
+                }
+
+                else -> {
+                    tvVerificationStatus.visibility = View.GONE
+                }
             }
         }
     }
@@ -193,10 +221,15 @@ class OtpFragment : Fragment() {
         val task = client.startSmsUserConsent(null)
 
         task.addOnSuccessListener {
+//            Log.e("kanan", task.result.toString())
+            Log.e("kanan", "startSmsUserConsent: addOnSuccessListener")
             registerSmsReceiver()
-        }
-
-        task.addOnFailureListener {
+        }.addOnFailureListener {
+            Log.e("kanan", "startSmsUserConsent: addOnFailureListener")
+        }.addOnCompleteListener {
+            Log.e("kanan", "startSmsUserConsent: addOnCompleteListener")
+        }.addOnCanceledListener {
+            Log.e("kanan", "startSmsUserConsent: addOnCanceledListener")
         }
     }
 
@@ -258,3 +291,6 @@ class OtpFragment : Fragment() {
         _binding = null
     }
 }
+
+
+// broadcastreceiver'i ayri class'a at
