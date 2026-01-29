@@ -33,7 +33,7 @@ class OtpViewModel : ViewModel() {
     fun generateNewOtp() {
         val otp = buildString {
             repeat(6) {
-                append(Random.nextInt(1, 7))
+                append(Random.nextInt(0, 10))
             }
         }
 
@@ -46,7 +46,7 @@ class OtpViewModel : ViewModel() {
 
     private suspend fun simulateSendingSms(otp: String) {
         delay(500)
-        _messageEvent.emit(" SMS sent with OTP: $otp")
+        _messageEvent.emit("📱 SMS sent with OTP: $otp")
 
         delay(2000)
         triggerSmsArrival(otp)
@@ -54,13 +54,11 @@ class OtpViewModel : ViewModel() {
 
     private fun triggerSmsArrival(otp: String) {
         viewModelScope.launch {
-            _messageEvent.emit(" SMS received! Tap 'Allow' to auto-fill")
+            _messageEvent.emit("📬 SMS received! Tap 'Allow' to auto-fill")
         }
-
     }
 
     fun extractOtpFromSms(smsMessage: String) {
-
         val otpPattern = "\\d{6}".toRegex()
         val matchResult = otpPattern.find(smsMessage)
 
@@ -70,7 +68,7 @@ class OtpViewModel : ViewModel() {
             _otpState.update { it.copy(enteredOtp = extractedOtp) }
 
             viewModelScope.launch {
-                _messageEvent.emit(" OTP auto-filled successfully!")
+                _messageEvent.emit("✅ OTP auto-filled successfully!")
             }
         }
     }
@@ -84,7 +82,7 @@ class OtpViewModel : ViewModel() {
 
         if (currentState.enteredOtp.length != 6) {
             viewModelScope.launch {
-                _messageEvent.emit(" Please enter complete 6-digit OTP")
+                _messageEvent.emit("⚠️ Please enter complete 6-digit OTP")
             }
             return
         }
@@ -104,13 +102,12 @@ class OtpViewModel : ViewModel() {
             }
 
             if (isValid) {
-                _messageEvent.emit(" OTP Verified Successfully!")
+                _messageEvent.emit("✅ OTP Verified Successfully!")
             } else {
-                _messageEvent.emit(" Invalid OTP. Please try again.")
+                _messageEvent.emit("❌ Invalid OTP. Please try again.")
             }
         }
     }
-
 
     companion object {
         const val SMS_TEMPLATE = "<#> Your OTP is: %s %s"

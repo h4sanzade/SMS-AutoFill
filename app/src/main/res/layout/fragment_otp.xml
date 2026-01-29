@@ -19,8 +19,7 @@
             android:layout_marginTop="48dp"
             android:padding="20dp"
             android:src="@drawable/ic_lock"
-            app:strokeColor="?attr/colorPrimary"
-            app:strokeWidth="2dp"
+            android:contentDescription="@string/otp_verification"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -63,7 +62,6 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tv_subtitle">
-
 
 
         </com.google.android.material.card.MaterialCardView>
@@ -222,7 +220,6 @@
                 android:textAllCaps="false" />
 
         </LinearLayout>
-
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
