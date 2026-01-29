@@ -24,7 +24,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.sms_autofill.databinding.FragmentOtpBinding
 import com.google.android.gms.auth.api.phone.SmsRetriever
-import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
 class OtpFragment : Fragment() {
@@ -34,18 +33,19 @@ class OtpFragment : Fragment() {
 
     private val viewModel: OtpViewModel by viewModels()
 
-
     private lateinit var otpBoxes: Array<EditText>
     private var smsReceiver: BroadcastReceiver? = null
 
     private val smsConsentLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val message = result.data?.getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE)
-            message?.let { viewModel.extractOtpFromSms(it) }
-        } else {
-            showSnackbar("SMS denied. Please enter OTP manually.")
+        when (result.resultCode) {
+            Activity.RESULT_OK -> {
+                val smsMessage = result.data?.getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE)
+                smsMessage?.let { viewModel.extractOtpFromSms(it) }
+            }
+            Activity.RESULT_CANCELED -> {
+            }
         }
     }
 
@@ -64,9 +64,7 @@ class OtpFragment : Fragment() {
         initializeOtpBoxes()
         setupClickListeners()
         observeViewModel()
-
-        startSmsRetriever()
-
+        startSmsUserConsent()
         viewModel.generateNewOtp()
     }
 
@@ -92,7 +90,6 @@ class OtpFragment : Fragment() {
                     if (s?.length == 1 && index < otpBoxes.size - 1) {
                         otpBoxes[index + 1].requestFocus()
                     }
-
                     viewModel.updateEnteredOtp(getEnteredOtp())
                 }
 
@@ -128,7 +125,7 @@ class OtpFragment : Fragment() {
         binding.btnResend.setOnClickListener {
             clearOtpBoxes()
             viewModel.generateNewOtp()
-            startSmsRetriever()
+            startSmsUserConsent()
         }
     }
 
@@ -146,26 +143,29 @@ class OtpFragment : Fragment() {
                         otp?.let { fillOtpBoxes(it) }
                     }
                 }
-
-                launch {
-                    viewModel.messageEvent.collect { message ->
-                        showSnackbar(message)
-                    }
-                }
             }
         }
     }
 
     private fun updateUI(state: OtpState) {
         binding.apply {
+            tvDemoOtp.text = "Demo OTP: ${state.currentOtp}"
+            tvDemoOtp.visibility = if (state.currentOtp.isNotEmpty()) View.VISIBLE else View.GONE
 
             btnVerify.isEnabled = state.enteredOtp.length == 6
 
             if (state.isVerifying) {
-                btnVerify.text = "Verifying..."
+                btnVerify.text = "Yoxlanılır..."
                 btnVerify.isEnabled = false
             } else {
-                btnVerify.text = "Verify OTP"
+                btnVerify.text = "OTP-ni təsdiq et"
+            }
+
+            if (state.isVerified) {
+                tvVerificationStatus.text = "OTP təsdiqləndi"
+                tvVerificationStatus.visibility = View.VISIBLE
+            } else {
+                tvVerificationStatus.visibility = View.GONE
             }
         }
     }
@@ -188,12 +188,15 @@ class OtpFragment : Fragment() {
         return otpBoxes.joinToString("") { it.text.toString() }
     }
 
-    private fun startSmsRetriever() {
+    private fun startSmsUserConsent() {
         val client = SmsRetriever.getClient(requireActivity())
-        client.startSmsUserConsent(null).addOnSuccessListener {
+        val task = client.startSmsUserConsent(null)
+
+        task.addOnSuccessListener {
             registerSmsReceiver()
-        }.addOnFailureListener {
-            showSnackbar("Failed to start SMS retriever")
+        }
+
+        task.addOnFailureListener {
         }
     }
 
@@ -202,23 +205,29 @@ class OtpFragment : Fragment() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (SmsRetriever.SMS_RETRIEVED_ACTION == intent?.action) {
                     val extras = intent.extras
+
                     val consentIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        extras?.getParcelable(SmsRetriever.EXTRA_CONSENT_INTENT, Intent::class.java)
+                        extras?.getParcelable(
+                            SmsRetriever.EXTRA_CONSENT_INTENT,
+                            Intent::class.java
+                        )
                     } else {
                         @Suppress("DEPRECATION")
                         extras?.getParcelable(SmsRetriever.EXTRA_CONSENT_INTENT)
                     }
 
-                    try {
-                        consentIntent?.let { smsConsentLauncher.launch(it) }
-                    } catch (e: Exception) {
-                        showSnackbar("Error launching SMS consent")
+                    consentIntent?.let {
+                        try {
+                            smsConsentLauncher.launch(it)
+                        } catch (e: Exception) {
+                        }
                     }
                 }
             }
         }
 
         val intentFilter = IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.registerReceiver(
                 requireContext(),
@@ -236,19 +245,16 @@ class OtpFragment : Fragment() {
         }
     }
 
-    private fun showSnackbar(message: String) {
-        Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
-    }
-
     override fun onDestroyView() {
         super.onDestroyView()
+
         smsReceiver?.let {
             try {
                 requireContext().unregisterReceiver(it)
             } catch (e: Exception) {
-                // Receiver already unregistered
             }
         }
+
         _binding = null
     }
 }

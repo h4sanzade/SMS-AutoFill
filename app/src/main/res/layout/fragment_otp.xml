@@ -63,6 +63,17 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tv_subtitle">
 
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/tv_demo_otp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="16dp"
+                android:text="Demo OTP: 123456"
+                android:textAlignment="center"
+                android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                android:textColor="?attr/colorOnSecondaryContainer"
+                android:textStyle="bold"
+                android:visibility="visible" />
 
         </com.google.android.material.card.MaterialCardView>
 
@@ -175,6 +186,21 @@
 
         </LinearLayout>
 
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_verification_status"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="OTP təsdiqləndi"
+            android:textAlignment="center"
+            android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+            android:textColor="@color/md_theme_primary"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/otp_container" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_verify"
             android:layout_width="match_parent"
@@ -188,7 +214,7 @@
             app:iconGravity="textStart"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/otp_container" />
+            app:layout_constraintTop_toBottomOf="@id/tv_verification_status" />
 
         <LinearLayout
             android:id="@+id/ll_resend"

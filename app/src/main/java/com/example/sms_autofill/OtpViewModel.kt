@@ -3,10 +3,8 @@ package com.example.sms_autofill
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,9 +25,6 @@ class OtpViewModel : ViewModel() {
     private val _autoFilledOtp = MutableStateFlow<String?>(null)
     val autoFilledOtp: StateFlow<String?> = _autoFilledOtp.asStateFlow()
 
-    private val _messageEvent = MutableSharedFlow<String>()
-    val messageEvent = _messageEvent.asSharedFlow()
-
     fun generateNewOtp() {
         val otp = buildString {
             repeat(6) {
@@ -37,24 +32,12 @@ class OtpViewModel : ViewModel() {
             }
         }
 
-        _otpState.update { it.copy(currentOtp = otp, enteredOtp = "", isVerified = false) }
-
-        viewModelScope.launch {
-            simulateSendingSms(otp)
-        }
-    }
-
-    private suspend fun simulateSendingSms(otp: String) {
-        delay(500)
-        _messageEvent.emit("📱 SMS sent with OTP: $otp")
-
-        delay(2000)
-        triggerSmsArrival(otp)
-    }
-
-    private fun triggerSmsArrival(otp: String) {
-        viewModelScope.launch {
-            _messageEvent.emit("📬 SMS received! Tap 'Allow' to auto-fill")
+        _otpState.update {
+            it.copy(
+                currentOtp = otp,
+                enteredOtp = "",
+                isVerified = false
+            )
         }
     }
 
@@ -66,10 +49,6 @@ class OtpViewModel : ViewModel() {
             val extractedOtp = match.value
             _autoFilledOtp.value = extractedOtp
             _otpState.update { it.copy(enteredOtp = extractedOtp) }
-
-            viewModelScope.launch {
-                _messageEvent.emit("✅ OTP auto-filled successfully!")
-            }
         }
     }
 
@@ -81,9 +60,6 @@ class OtpViewModel : ViewModel() {
         val currentState = _otpState.value
 
         if (currentState.enteredOtp.length != 6) {
-            viewModelScope.launch {
-                _messageEvent.emit("⚠ Please enter complete 6-digit OTP")
-            }
             return
         }
 
@@ -100,16 +76,6 @@ class OtpViewModel : ViewModel() {
                     isVerified = isValid
                 )
             }
-
-            if (isValid) {
-                _messageEvent.emit(" OTP Verified Successfully!")
-            } else {
-                _messageEvent.emit(" Invalid OTP. Please try again.")
-            }
         }
-    }
-
-    companion object {
-        const val SMS_TEMPLATE = "<#> Your OTP is: %s %s"
     }
 }
