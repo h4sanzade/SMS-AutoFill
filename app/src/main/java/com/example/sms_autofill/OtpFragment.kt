@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -32,6 +33,7 @@ class OtpFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: OtpViewModel by viewModels()
+
 
     private lateinit var otpBoxes: Array<EditText>
     private var smsReceiver: BroadcastReceiver? = null
@@ -156,7 +158,6 @@ class OtpFragment : Fragment() {
 
     private fun updateUI(state: OtpState) {
         binding.apply {
-            tvCurrentOtp.text = "Demo OTP: ${state.currentOtp}"
 
             btnVerify.isEnabled = state.enteredOtp.length == 6
 
@@ -201,7 +202,12 @@ class OtpFragment : Fragment() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (SmsRetriever.SMS_RETRIEVED_ACTION == intent?.action) {
                     val extras = intent.extras
-                    val consentIntent = extras?.getParcelable<Intent>(SmsRetriever.EXTRA_CONSENT_INTENT)
+                    val consentIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        extras?.getParcelable(SmsRetriever.EXTRA_CONSENT_INTENT, Intent::class.java)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        extras?.getParcelable(SmsRetriever.EXTRA_CONSENT_INTENT)
+                    }
 
                     try {
                         consentIntent?.let { smsConsentLauncher.launch(it) }
@@ -213,12 +219,21 @@ class OtpFragment : Fragment() {
         }
 
         val intentFilter = IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION)
-        ContextCompat.registerReceiver(
-            requireContext(),
-            smsReceiver,
-            intentFilter,
-            ContextCompat.RECEIVER_EXPORTED
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.registerReceiver(
+                requireContext(),
+                smsReceiver,
+                intentFilter,
+                ContextCompat.RECEIVER_EXPORTED
+            )
+        } else {
+            ContextCompat.registerReceiver(
+                requireContext(),
+                smsReceiver,
+                intentFilter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        }
     }
 
     private fun showSnackbar(message: String) {
@@ -231,6 +246,7 @@ class OtpFragment : Fragment() {
             try {
                 requireContext().unregisterReceiver(it)
             } catch (e: Exception) {
+                // Receiver already unregistered
             }
         }
         _binding = null

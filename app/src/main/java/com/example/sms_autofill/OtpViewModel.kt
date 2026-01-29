@@ -82,7 +82,7 @@ class OtpViewModel : ViewModel() {
 
         if (currentState.enteredOtp.length != 6) {
             viewModelScope.launch {
-                _messageEvent.emit("⚠️ Please enter complete 6-digit OTP")
+                _messageEvent.emit("⚠ Please enter complete 6-digit OTP")
             }
             return
         }
@@ -102,9 +102,9 @@ class OtpViewModel : ViewModel() {
             }
 
             if (isValid) {
-                _messageEvent.emit("✅ OTP Verified Successfully!")
+                _messageEvent.emit(" OTP Verified Successfully!")
             } else {
-                _messageEvent.emit("❌ Invalid OTP. Please try again.")
+                _messageEvent.emit(" Invalid OTP. Please try again.")
             }
         }
     }

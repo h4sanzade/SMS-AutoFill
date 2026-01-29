@@ -53,10 +53,14 @@ dependencies {
     implementation("com.google.android.gms:play-services-auth:21.4.0")
     implementation("com.google.android.gms:play-services-auth-api-phone:18.3.0")
 
+    implementation("androidx.fragment:fragment-ktx:1.6.0")
+
+
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
 
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.7.0")
     implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.7.0")
+
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
 }
