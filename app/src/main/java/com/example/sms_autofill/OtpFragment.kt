@@ -1,8 +1,6 @@
 package com.example.sms_autofill
 
 import android.app.Activity
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
@@ -26,7 +24,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.sms_autofill.databinding.FragmentOtpBinding
 import com.google.android.gms.auth.api.phone.SmsRetriever
 import kotlinx.coroutines.launch
-import kotlin.math.log
 
 class OtpFragment : Fragment() {
 
@@ -36,7 +33,7 @@ class OtpFragment : Fragment() {
     private val viewModel: OtpViewModel by viewModels()
 
     private lateinit var otpBoxes: Array<EditText>
-    private var smsReceiver: BroadcastReceiver? = null
+    private var smsReceiver: SmsRetrieverBroadcastReceiver? = null
 
     private val smsConsentLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -48,6 +45,7 @@ class OtpFragment : Fragment() {
             }
 
             Activity.RESULT_CANCELED -> {
+                Log.e("test", "SMS consent canceled")
             }
         }
     }
@@ -221,41 +219,19 @@ class OtpFragment : Fragment() {
         val task = client.startSmsUserConsent(null)
 
         task.addOnSuccessListener {
-//            Log.e("kanan", task.result.toString())
-            Log.e("kanan", "startSmsUserConsent: addOnSuccessListener")
+            Log.d("test", "SMS User Consent started successfully")
             registerSmsReceiver()
-        }.addOnFailureListener {
-            Log.e("kanan", "startSmsUserConsent: addOnFailureListener")
-        }.addOnCompleteListener {
-            Log.e("kanan", "startSmsUserConsent: addOnCompleteListener")
-        }.addOnCanceledListener {
-            Log.e("kanan", "startSmsUserConsent: addOnCanceledListener")
+        }.addOnFailureListener { exception ->
+            Log.e("test", "Failed to start SMS User Consent", exception)
         }
     }
 
     private fun registerSmsReceiver() {
-        smsReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                if (SmsRetriever.SMS_RETRIEVED_ACTION == intent?.action) {
-                    val extras = intent.extras
-
-                    val consentIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        extras?.getParcelable(
-                            SmsRetriever.EXTRA_CONSENT_INTENT,
-                            Intent::class.java
-                        )
-                    } else {
-                        @Suppress("DEPRECATION")
-                        extras?.getParcelable(SmsRetriever.EXTRA_CONSENT_INTENT)
-                    }
-
-                    consentIntent?.let {
-                        try {
-                            smsConsentLauncher.launch(it)
-                        } catch (e: Exception) {
-                        }
-                    }
-                }
+        smsReceiver = SmsRetrieverBroadcastReceiver { consentIntent ->
+            try {
+                smsConsentLauncher.launch(consentIntent)
+            } catch (e: Exception) {
+                Log.e("test", "Failed to launch SMS consent", e)
             }
         }
 
@@ -285,12 +261,10 @@ class OtpFragment : Fragment() {
             try {
                 requireContext().unregisterReceiver(it)
             } catch (e: Exception) {
+                Log.e("OtpFragment", "Failed to unregister receiver", e)
             }
         }
 
         _binding = null
     }
 }
-
-
-// broadcastreceiver'i ayri class'a at
